@@ -57,7 +57,7 @@ for name, model in models.items():
             ('feature_selection', SelectKBest(f_classif, k=6) if use_selection else 'passthrough'),
             ('model', model),
         ])
-# 교차검증 점수는 학습 데이터에서만 계산하고, 테스트 데이터는 마지막 평가에만 사용합니다.
+        # 교차검증 점수는 학습 데이터에서만 계산하고, 테스트 데이터는 마지막 평가에만 사용합니다.
         cv_f1 = cross_val_score(pipe, X_train, y_train, cv=cv, scoring='f1', n_jobs=1).mean()
         pipe.fit(X_train, y_train)
         acc_train = accuracy_score(y_train, pipe.predict(X_train))
