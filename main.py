@@ -28,7 +28,7 @@ for a,c in zip(ax,['Age','Fare']):
  sns.boxplot(y=d[c],ax=a); q1,q3=d[c].quantile([.25,.75]); i=q3-q1; out.append([c,int(((d[c]<q1-1.5*i)|(d[c]>q3+1.5*i)).sum())])
 plt.tight_layout(); plt.savefig(O/'boxplot.png'); plt.close(); pd.DataFrame(out,columns=['feature','IQR_outliers']).to_csv(O/'outliers.csv',index=False)
 plt.figure(figsize=(9,7)); sns.heatmap(num.corr(),annot=True,fmt='.2f',cmap='coolwarm'); plt.tight_layout(); plt.savefig(O/'heatmap.png'); plt.close()
-sns.countplot(data=d,x='Survived'); plt.savefig(O/'countplot.png'); plt.close(); d.Survived.value_counts().to_csv(O/'target.csv')
+d.Survived.value_counts().sort_index().plot.bar(rot=0); plt.xlabel('Survived'); plt.ylabel('count'); plt.tight_layout(); plt.savefig(O/'countplot.png'); plt.close(); d.Survived.value_counts().to_csv(O/'target.csv')
 X=d[['Pclass','Sex','Age','SibSp','Parch','Fare','Embarked']].copy(); y=d.Survived
 X['FamilySize']=X.SibSp+X.Parch+1; X['FarePerPerson']=X.Fare/X.FamilySize; X['IsAlone']=(X.FamilySize==1).astype(int); X['AgeGroup']=pd.cut(X.Age,[-np.inf,12,19,39,59,np.inf],labels=['child','teen','adult','middle','senior']).astype(object)
 tr,te,yt,yv=train_test_split(X,y,test_size=.2,random_state=42,stratify=y)
@@ -54,7 +54,7 @@ for m,model in models.items():
  grid={'model__C':[.1,1,10]} if m=='LR' else {'model__max_depth':[4,8,None],'model__min_samples_leaf':[1,4]}
  g=GridSearchCV(make(model),grid,cv=cv,scoring='f1',n_jobs=1); g.fit(tr,yt); evaluate('GridSearchCV',m,g.best_estimator_,tr,te); print(m,g.best_params_,g.best_score_)
 res=pd.DataFrame(rows,columns=['experiment','model','accuracy','precision','recall','f1','roc_auc']); res.to_csv(O/'scores.csv',index=False); pd.DataFrame(selected,columns=['experiment','model','feature']).to_csv(O/'selected.csv',index=False); print(res.to_string(index=False))
-sns.barplot(data=res[res.experiment.isin(['Base','Exp-1','Exp-2','Exp-3'])],x='experiment',y='f1',hue='model'); plt.ylim(0,1); plt.tight_layout(); plt.savefig(O/'comparison.png'); plt.close()
+comp=res[res.experiment.isin(['Base','Exp-1','Exp-2','Exp-3'])].pivot(index='experiment',columns='model',values='f1').reindex(['Base','Exp-1','Exp-2','Exp-3']); comp.plot(kind='bar',figsize=(8,5),rot=0); plt.ylim(0,1); plt.ylabel('F1'); plt.tight_layout(); plt.savefig(O/'comparison.png'); plt.close()
 try:
  import shap
  z=rf['pre'].transform(te); values=shap.TreeExplainer(rf['model']).shap_values(z); v=values[1] if isinstance(values,list) else values[:,:,1] if values.ndim==3 else values
